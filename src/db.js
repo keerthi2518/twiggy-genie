@@ -76,6 +76,11 @@ export async function openDb({ databaseUrl, pgliteDir }) {
       if (!url) throw new Error('it does not contain a postgresql:// address');
       return { db: await createDb({ databaseUrl: url }), kind: 'postgres' };
     } catch (err) {
+      // The embedded database needs far more memory than a free 512 MB server has,
+      // so in production stop here with a clear reason.
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error(`DATABASE_URL could not be used: ${err.code || err.message}. Set it to the full postgresql:// connection string.`);
+      }
       console.error(`WARNING: DATABASE_URL could not be used (${err.code || err.message}). Using a TEMPORARY database: accounts and orders are lost on restart.`);
       return { db: await createDb({ databaseUrl: '', pgliteDir: '' }), kind: 'temporary' };
     }
