@@ -76,6 +76,8 @@ All need a session cookie or bearer token.
 2. In Render choose New > Blueprint and select this repo (`render.yaml`).
 3. Set `DATABASE_URL`, `LLM_API_KEY`, `LLM_MODEL`.
 
+If `DATABASE_URL` cannot be used, the app starts on a temporary in-memory database and `/health` shows `"database":"temporary"`.
+
 Render's free tier sleeps when idle, so the first request after a pause is slow.
 
 ## Evals

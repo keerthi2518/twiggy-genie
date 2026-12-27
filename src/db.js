@@ -64,11 +64,30 @@ CREATE TABLE IF NOT EXISTS chat_sessions (
 );
 `;
 
+// Accepts common paste mistakes: a leading "psql", quotes, or "DATABASE_URL=".
+export const cleanDatabaseUrl = (value) => value.match(/postgres(?:ql)?:\/\/[^\s'"]+/)?.[0] || '';
+
+// Opens the configured database. If it cannot be reached, the app still starts on a temporary
+// embedded database, so the site stays up. /health reports which one is in use.
+export async function openDb({ databaseUrl, pgliteDir }) {
+  if (databaseUrl) {
+    const url = cleanDatabaseUrl(databaseUrl);
+    try {
+      if (!url) throw new Error('it does not contain a postgresql:// address');
+      return { db: await createDb({ databaseUrl: url }), kind: 'postgres' };
+    } catch (err) {
+      console.error(`WARNING: DATABASE_URL could not be used (${err.code || err.message}). Using a TEMPORARY database: accounts and orders are lost on restart.`);
+      return { db: await createDb({ databaseUrl: '', pgliteDir: '' }), kind: 'temporary' };
+    }
+  }
+  return { db: await createDb({ databaseUrl: '', pgliteDir }), kind: 'embedded' };
+}
+
 export async function createDb({ databaseUrl, pgliteDir }) {
   let db;
   if (databaseUrl) {
     const { default: pg } = await import('pg');
-    const pool = new pg.Pool({ connectionString: databaseUrl, max: 10 });
+    const pool = new pg.Pool({ connectionString: databaseUrl, max: 10, connectionTimeoutMillis: 15_000 });
     pool.on('error', (err) => console.error('postgres pool error', err.message));
     db = {
       query: async (text, params) => (await pool.query(text, params)).rows,
@@ -99,6 +118,11 @@ export async function createDb({ databaseUrl, pgliteDir }) {
       close: () => lite.close(),
     };
   }
-  await db.exec(SCHEMA);
+  try {
+    await db.exec(SCHEMA);
+  } catch (err) {
+    await db.close();
+    throw err;
+  }
   return db;
 }

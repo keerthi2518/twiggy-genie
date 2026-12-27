@@ -20,7 +20,7 @@ function openStream(res) {
   return (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
-export function createApp(db, { llm = callLlm, selfUrl } = {}) {
+export function createApp(db, { llm = callLlm, selfUrl, databaseKind } = {}) {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '100kb' }));
@@ -36,7 +36,7 @@ export function createApp(db, { llm = callLlm, selfUrl } = {}) {
     res.json({ user: me(u) });
   };
 
-  app.get('/health', (req, res) => res.json({ ok: true }));
+  app.get('/health', (req, res) => res.json({ ok: true, database: databaseKind }));
 
   // ---- Auth and profile (M1)
   app.post('/api/auth/signup', limit(10), async (req, res) => {
