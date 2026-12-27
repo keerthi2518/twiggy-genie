@@ -4,6 +4,8 @@ Order food from any AI assistant over MCP, or from Twiggy's own chat agent.
 
 One Node service serves the commerce API, the MCP server at `/mcp`, and the Genie web app.
 
+Live: https://twiggy-genie-ehgu.onrender.com (MCP endpoint: `/mcp`)
+
 ## Run locally
 
 Needs Node 22 or newer. No database install: without `DATABASE_URL` an embedded Postgres (PGlite) is used.
